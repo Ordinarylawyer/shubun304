@@ -1,0 +1,8 @@
+{
+  "name": "shubun304",
+  "private": true,
+  "description": "控訴審主文メーカー Shubun304（民訴法304条）。ビルド不要の静的サイト。依存パッケージなし",
+  "scripts": {
+    "test": "node tests/run.mjs"
+  }
+}

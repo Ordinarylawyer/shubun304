@@ -1,0 +1,27 @@
+name: 改善の提案
+description: 画面の使い勝手、説明の分かりやすさ、判例・パターン・主文の書き方の追加などを提案する
+title: "[提案] "
+labels: ["機能追加"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        **事件の当事者名・事件番号など、個別の事件を特定できる情報は書かないでください。**
+  - type: textarea
+    id: target
+    attributes:
+      label: 対象
+      description: 画面の部分（入力欄・提案する主文・提案の根拠・条文判例一覧）や、追加してほしい判例・パターン・主文の書き方
+    validations:
+      required: true
+  - type: textarea
+    id: detail
+    attributes:
+      label: 提案の内容
+      description: 困っていること・こうなるとよいこと（判例の追加なら、裁判所・年月日・判例集の巻号頁）
+    validations:
+      required: true
+  - type: input
+    id: note
+    attributes:
+      label: 補足（任意）

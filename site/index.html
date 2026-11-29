@@ -1,0 +1,69 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<!-- 入力を外に出さないための約束: 外部との通信（fetch・XHR・WebSocket 等）を禁止し、読み込むのはこのサイトのファイルだけにする -->
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data: blob:; font-src 'self'; connect-src 'none'; form-action 'none'; base-uri 'none'; object-src 'none'; frame-src 'none'; worker-src 'none'; manifest-src 'none'">
+<meta name="referrer" content="no-referrer">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Shubun304 ― 控訴審主文メーカー（民訴法304条）</title>
+<meta name="description" content="第1審判決・不服申立て（控訴・附帯控訴）・当審での訴えの変更・控訴審の判断から、不服申立ての限度（民訴法304条）を踏まえて到達してよい結論を求め、控訴審判決の主文を提案します。ブラウザの中だけで動き、入力した情報をどこにも送りません。">
+<link rel="icon" type="image/png" sizes="32x32" href="favicon-32.png">
+<link rel="icon" type="image/png" sizes="192x192" href="icon-192.png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<meta property="og:type" content="website">
+<meta property="og:title" content="Shubun304 ― 控訴審主文メーカー（民訴法304条）">
+<meta property="og:description" content="不利益変更禁止（民訴法304条）・附帯控訴・訴えの変更を踏まえて、控訴審判決の主文を提案します。ブラウザの中だけで動き、入力した情報をどこにも送りません。">
+<meta property="og:url" content="https://ordinarylawyer.github.io/shubun304/">
+<meta property="og:image" content="https://ordinarylawyer.github.io/shubun304/og-image.png">
+<meta property="og:image:width" content="1280">
+<meta property="og:image:height" content="640">
+<meta property="og:image:alt" content="Shubun304 ― 控訴審主文メーカー。第1審判決と不服の範囲から、控訴審判決の主文を提案">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="stylesheet" href="css/app.css">
+</head>
+<body>
+<header class="site-header">
+  <div class="wrap">
+    <h1 class="brand"><img src="icon-192.png" alt="" width="34" height="34">控訴審主文メーカー <span class="sub">Shubun304 ― 不服申立ての限度（民訴法304条）を踏まえた控訴審主文の提案</span><span class="mver">v1.0.0</span></h1>
+    <p class="lead">第1審判決・不服の範囲（控訴・附帯控訴）・当審での訴えの変更・控訴審の判断を入力すると、不服申立ての限度で調整した<strong>到達してよい結論</strong>を求め、<strong>控訴審判決の主文</strong>（控訴棄却・変更・差戻し・新請求の判断、訴訟費用、失効の旨、仮執行宣言）を提案します。</p>
+  </div>
+</header>
+
+<main class="wrap">
+  <p class="privacy">入力した情報はこのブラウザの中だけで扱います。サーバーへの送信・保存も、サーバーからのデータの取得もしません（閉じると消えます）。</p>
+  <section class="toolbar" aria-label="典型パターン">
+    <label for="preset">典型パターンを読み込む</label>
+    <select id="preset"></select>
+    <button type="button" id="reset" class="btn ghost">初期状態に戻す</button>
+    <span id="presetInfo" class="preset-info"></span>
+  </section>
+
+  <section class="workbench">
+    <div class="editor" id="editor"></div>
+    <div class="result" id="result" aria-live="polite"></div>
+  </section>
+
+  <section class="cases" id="cases">
+    <h2>条文・判例・文献</h2>
+    <p class="muted">主文の提案に用いる条文・判例・文献です。条文は e-Gov法令検索の現行法令（民事訴訟法）、判例は裁判所ウェブサイト掲載の判示事項・裁判要旨・判決理由によります。</p>
+    <div id="refTable"></div>
+  </section>
+</main>
+
+<footer class="site-footer">
+  <div class="wrap">
+    <p>条文：民事訴訟法（平成8年法律第109号）39条〜47条・61条・66条・67条・73条・114条2項・143条・146条・246条・259条〜261条・293条・296条・297条・300条・302条・304条・305条・307条・308条・310条（e-Gov法令検索の現行法令による）。判例：裁判所ウェブサイト（courts.go.jp）掲載の判示事項・裁判要旨・判決理由。主文例：井上繁規『民事控訴審の判決と審理〔第2版〕』（第一法規、2013年）。</p>
+    <p>本アプリは主文の起案を支援するためのもので、提案する主文は入力した条件から組み立てた案です。結論・主文は、事案と記録に即して必ず確認してください。</p>
+    <p>© 2026 Ordinarylawyer ／ プログラム: <a href="https://github.com/Ordinarylawyer/shubun304/blob/main/LICENSE" target="_blank" rel="noopener noreferrer">MIT License</a> ／ <a class="repo" href="https://github.com/Ordinarylawyer/shubun304" target="_blank" rel="noopener noreferrer">GitHub（ソース・判定の考え方・誤りの報告と改善の提案）</a></p>
+    <p>誤りの報告・改善の提案は、<a href="https://github.com/Ordinarylawyer/shubun304/issues/new/choose" target="_blank" rel="noopener noreferrer">GitHub の Issue</a> へお寄せください。</p>
+  </div>
+</footer>
+
+<script src="js/engine/data.js"></script>
+<script src="js/engine/text.js"></script>
+<script src="js/engine/engine.js"></script>
+<script src="js/engine/presets.js"></script>
+<script src="js/app/main.js"></script>
+</body>
+</html>

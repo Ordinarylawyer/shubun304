@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 0 1280 640" width="1280" height="640">
+  <rect width="1280" height="640" fill="#1E3A5F"/>
+  <rect x="40" y="40" width="1200" height="560" rx="36" fill="#F7F5F0"/>
+  <image href="icon.svg" x="90" y="120" width="400" height="400"/>
+  <text x="550" y="230" font-family="Noto Sans CJK JP, sans-serif" font-weight="900" font-size="62" fill="#1E3A5F">控訴審主文メーカー</text>
+  <text x="552" y="300" font-family="Noto Sans CJK JP, sans-serif" font-weight="700" font-size="38" fill="#4B5563">Shubun304 ― 不服申立ての限度で提案</text>
+  <g font-family="Noto Sans CJK JP, sans-serif" font-size="30" fill="#1F2937">
+    <text x="552" y="380">・不服の範囲と控訴審の判断から主文を提案</text>
+    <text x="552" y="428">・請求の拡張・減縮・交換的変更に対応</text>
+    <text x="552" y="476">・附帯控訴・不利益変更禁止・訴訟費用も反映</text>
+  </g>
+</svg>
