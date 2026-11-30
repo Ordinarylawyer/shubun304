@@ -359,7 +359,10 @@
 
   // 典型パターン
   const sel = $('#preset');
-  sel.innerHTML = '<option value="">（選択してください）</option>' + C.PRESETS.map((p) => '<option value="' + p.id + '">' + esc(p.title) + '</option>').join('');
+  // 論点（group）ごとに見出しをつけて並べる
+  const groups = [];
+  C.PRESETS.forEach((p) => { const g = groups.find((x) => x.name === (p.group || 'その他')); if (g) g.list.push(p); else groups.push({ name: p.group || 'その他', list: [p] }); });
+  sel.innerHTML = '<option value="">（選択してください）</option>' + groups.map((g) => '<optgroup label="' + esc(g.name) + '">' + g.list.map((p) => '<option value="' + p.id + '">' + esc(p.title) + '</option>').join('') + '</optgroup>').join('');
   sel.addEventListener('change', () => {
     const p = C.PRESETS.find((x) => x.id === sel.value);
     if (!p) { $('#presetInfo').textContent = ''; return; }
