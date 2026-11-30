@@ -21,7 +21,9 @@ for (const p of C.PRESETS) {
   const altText = (r.model.alternatives || []).map((x) => x.lines.join('\n')).join('\n---\n');
   const altMissing = (p.expect.altHas || []).filter((x) => !altText.includes(x));
   if (altMissing.length) missing.push(...altMissing.map((x) => '（別の書き方）' + x));
+  const altExtra = (p.expect.altLacks || []).filter((x) => altText.includes(x));
   const extra = (p.expect.lacks || []).filter((x) => text.includes(x));
+  extra.push(...altExtra.map((x) => '（別の書き方）' + x));
   const errors = notes.filter((n) => n.level === 'error').map((n) => n.msg);
   const warnOk = p.expect.warns ? notes.some((n) => n.level === 'warn') : true;
   const ok = r.model.form === p.expect.form && !missing.length && !extra.length && !errors.length && warnOk && !unknown.length && !missingRefs.length && r.model.lines.length > 0;

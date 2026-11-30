@@ -567,6 +567,10 @@
       const allZero = ms.every((a) => !isPos(a)), allFull = ms.length && ms.every((a) => !isPartial(a));
       return allZero ? x + 'の負担とする。' : allFull ? y + 'の負担とする。' : 'これを〔○〕分し、その〔○〕を' + x + 'の負担とし、その余を' + y + 'の負担とする。';
     };
+    // 訴訟の総費用の書き方：一方の全部負担なら「第1、2審とも」、割合なら「第1、2審を通じて」（井上・民事控訴審〔第2版〕の主文例）
+    const totalCost = (subj, r) => (/^これを/.test(r) ? subj + 'は、第1、2審を通じて' + r : subj + 'は第1、2審とも' + r);
+    const COST_X = '訴訟費用（控訴費用、附帯控訴費用を含む。）'; // 附帯控訴に基づいて第1審判決（本案）を変更する場合（井上107〜108頁・254頁）
+    m.totalCost = totalCost;
     const appellantsOf = (p) => [p.pl, p.df].filter((id) => P.eff(P.byId[id]) === 'appeal');
     const crossOf = (p) => [p.pl, p.df].filter((id) => P.eff(P.byId[id]) === 'cross');
 
@@ -609,14 +613,34 @@
       m.pairs.forEach((q) => { q.cost = 'appeal'; });
       m.needsProv = true; if (st.provisionalMotion) m.lines.push('この判決は、第2項(1)に限り、仮に執行することができる。');
       m.notes.push('第1審の認容部分を全部維持し、附帯控訴に基づく拡張部分を認容する場合の主文です（控訴棄却と拡張部分の給付命令を分け、控訴費用と附帯控訴費用をそれぞれ裁判する。井上・民事控訴審〔第2版〕122頁の主文例3・4の形）。');
-      // 別の書き方：原判決を変更し、全体を書き直す形（訴訟の総費用について裁判する。67条2項）
-      const alt = ['原判決を次のとおり変更する。'].concat(decide(alts).map((l) => '　' + l));
-      alt.push('訴訟費用は、第1、2審を通じて、' + ratio(alts, Xof(alts[0]), Yof(alts[0])));
-      if (st.provisionalMotion) alt.push('この判決は、第1項(1)に限り、仮に執行することができる。');
+      // 別の書き方
+      // 第1審判決は訴訟費用の裁判を含めて全部維持されるので、どの形でも、裁判するのは当審で生じた費用（控訴費用・附帯控訴費用）だけである
+      // （井上・民事控訴審〔第2版〕254頁(4)、260頁）。主文の形が変わっても、訴訟費用の負担の裁判は変わらない。
+      const X0 = Xof(alts[0]), Y0 = Yof(alts[0]);
+      const crossCost = '附帯控訴費用は、' + (partial ? 'これを〔○〕分し、その〔○〕を' + X0 + 'の負担とし、その余を' + Y0 + 'の負担とする。' : lb(at) + 'の負担とする。');
+      // (a) 控訴棄却と附帯控訴に基づく給付を項に分けて並べる形（井上108頁の主文例4）
+      const alt1 = [lb(at) + 'の本件控訴を棄却する。'];
+      alts.forEach((a) => {
+        const diff = { p: a.R.p - a.A.p, r: a.R.r, s: a.R.s };
+        const intr = diff.s ? '及びこれに対する' + T.formatDate(diff.s) + 'から支払済みまで' + T.formatRate(diff.r) + 'の割合による金員' : '';
+        alt1.push(X0 + 'の附帯控訴に基づき、' + Yof(a) + 'は、' + Xof(a) + 'に対し、' + T.formatYen(diff.p) + intr + 'を支払え。');
+      });
+      if (partial) alt1.push(X0 + 'の附帯控訴に基づくその余の拡張請求を棄却する。');
+      // 全部認容なら当審の費用はすべて控訴人の負担（井上108頁）。一部認容なら、控訴費用と附帯控訴費用を分けて提案と同じ負担にする
+      alt1.push(partial ? '控訴費用は' + lb(at) + 'の負担とし、' + crossCost : '当審における訴訟費用は、すべて' + lb(at) + 'の負担とする。');
+      if (st.provisionalMotion) alt1.push('この判決は、第2項に限り、仮に執行することができる。');
+      // (b) 第1審判決の主文第1項（本案）を書き直す形。費用は(a)・提案と同じく当審の費用だけを裁判する
+      const alt2 = ['原判決主文第1項を次のとおり変更する。'].concat(decide(alts).map((l) => '　' + l));
+      alt2.push('控訴費用は' + lb(at) + 'の負担とする。', crossCost);
+      if (st.provisionalMotion) alt2.push('この判決は、第1項(1)に限り、仮に執行することができる。');
       m.alternatives = [{
-        title: '原判決を変更する形（全体を書き直す）',
-        lines: alt,
-        note: '拡張部分を含めて第1審判決の主文を書き直し、訴訟の総費用（第1、2審）について裁判する形です（67条2項）。原審の判断を正当とする部分も書き直すことになり、第1審の訴訟費用の裁判も改めて定めます。'
+        title: '控訴棄却と附帯控訴に基づく給付を項に分けて並べる形',
+        lines: alt1,
+        note: '井上・民事控訴審〔第2版〕108頁の主文例4の形です。第1審判決は訴訟費用の裁判を含めて全部維持されるので、当審で生じた訴訟費用（控訴費用・附帯控訴費用）だけを裁判します（同書254頁）。'
+      }, {
+        title: '原判決の本案部分（主文第1項）を書き直す形',
+        lines: alt2,
+        note: '第1審の認容額と拡張部分をまとめて給付を命じる形です。第1審の判断は正当で、第1審判決の訴訟費用の裁判も維持されるので、書き直すのは本案部分（主文第1項）に限り、訴訟費用は提案する主文と同じく当審で生じた費用（控訴費用・附帯控訴費用）だけを裁判します（訴訟の総費用について裁判する形にはしません）。'
       }];
       return m;
     }
@@ -674,7 +698,11 @@
       const p = costPairs[0];
       const main0 = p ? (p.list.find((a) => !a.counter) || p.list[0]) : null;
       const csJoin = P.multiCase ? P.cases.join('・') + 'を通じ、' : '';
-      if (p && p.cost === 'total') m.lines.push('訴訟費用は、' + csJoin + (p.counter ? '本訴反訴を通じ、第1、2審とも、' : csJoin ? '第1、2審とも、' : '第1、2審を通じて、') + ratio(p.list.filter((a) => !a.counter), Xof(main0), Yof(main0)).replace(/^(.*)$/, (x) => (p.counter ? '〔本訴・反訴の結果に応じた負担の割合〕とする。' : x)));
+      if (p && p.cost === 'total') {
+        const r = ratio(p.list.filter((a) => !a.counter), Xof(main0), Yof(main0));
+        if (p.counter || csJoin) m.lines.push('訴訟費用は、' + csJoin + (p.counter ? '本訴反訴を通じ、第1、2審とも、' : '第1、2審とも、') + (p.counter ? '〔本訴・反訴の結果に応じた負担の割合〕とする。' : r));
+        else m.lines.push(totalCost(crossOf(p).length ? COST_X : '訴訟費用', r));
+      }
       else if (p) {
         const newGranted = p.newGranted;
         const at = appellantsOf(p), cr = crossOf(p);
@@ -690,7 +718,7 @@
     } else {
       costPairs.forEach((p) => {
         const x = lb(p.pl), y = lb(p.df);
-        if (p.cost === 'total') m.lines.push(x + 'と' + y + 'との間の訴訟費用は、第1、2審を通じて、' + ratio(p.list, x, y));
+        if (p.cost === 'total') m.lines.push(totalCost(x + 'と' + y + 'との間の訴訟費用', ratio(p.list, x, y)));
         else if (p.onlyNew) m.lines.push(x + 'と' + y + 'との間の控訴費用は、' + ratio(p.list.filter((a) => a.kind === 'new'), x, y));
         else {
           const at = appellantsOf(p), cr = crossOf(p);
@@ -704,7 +732,7 @@
       const ps = costPairs.filter((p) => p.pl === sp || p.df === sp);
       const tot = ps.some((p) => p.cost === 'total');
       const lost = ps.length && ps.every((p) => !p.change && appellantsOf(p).includes(sp));
-      m.lines.push('補助参加によって生じた' + (tot ? '訴訟費用は、第1、2審を通じて、' : '控訴費用は、') + (lost ? lb(h.id) : '〔' + lb(h.id) + '又は相手方〕') + 'の負担とする。');
+      m.lines.push('補助参加によって生じた' + (tot ? '訴訟費用は第1、2審とも' : '控訴費用は') + (lost ? lb(h.id) : '〔' + lb(h.id) + '又は相手方〕') + 'の負担とする。');
       m.needsHelperCost = true;
     });
     // 仮執行宣言
@@ -723,7 +751,7 @@
     }
     // 失効の旨（取下げ・交換的変更）
     lapseLines(pairs).forEach((l) => m.lines.push(l));
-    m.alternatives = (m.alternatives || []).concat(alternatives(m, { inA, orig, multiPair, pairs, payLine, ratio, isPartial, appellantsOf, lb, Xof, Yof, st, P }));
+    m.alternatives = (m.alternatives || []).concat(alternatives(m, { inA, orig, multiPair, pairs, payLine, ratio, isPartial, appellantsOf, crossOf, lb, Xof, Yof, st, P }));
     return m;
   }
 
@@ -761,7 +789,8 @@
           L.push('原判決中' + X + '敗訴部分のうち' + T.formatYen(d.p) + intrOf(d).replace(/^及び/, '及び') + 'の支払請求を棄却した部分を取り消す。', Y + 'は、' + X + 'に対し、' + T.formatYen(d.p) + intrOf(d) + 'を支払え。'); const r1 = restOf(a.pl); if (r1) L.push(r1);
         }
       }
-      L.push('訴訟費用は、第1、2審を通じて、' + ratio([a], X, Y));
+      const hasCross = (x.crossOf ? x.crossOf({ pl: a.pl, df: a.df }) : []).length > 0;
+      L.push(m.totalCost(hasCross ? '訴訟費用（控訴費用、附帯控訴費用を含む。）' : '訴訟費用', ratio([a], X, Y)));
       const payNo = L.findIndex((l) => /を支払え。$/.test(l));
       if (payNo >= 0) L.push(...provLine(payNo + 1));
       out.push({ title: '一部取消しの形', lines: L, note: '原判決を全体として書き直さず、変更する部分だけを取り消して自判する形です。「原判決を次のとおり変更する。」の形と結論は同じです。' });
@@ -789,7 +818,7 @@
         const fake = ms.map((a) => Object.assign({}, a, { R: a.R || a.A }));
         // 減縮・取下げがあるときは、失効した部分を含めた負担の割合になるので、割合は〔○〕で示す
         const share = p.list.some((a) => a.reduceNote || a.kind === 'lapsed') ? 'これを〔○〕分し、その〔○〕を' + lb(p.pl) + 'の負担とし、その余を' + lb(p.df) + 'の負担とする。' : ratio(fake, lb(p.pl), lb(p.df));
-        L.splice(ci, 1, '訴訟費用は、第1、2審を通じて、' + share);
+        L.splice(ci, 1, m.totalCost('訴訟費用', share));
         out.push({
           title: '訴訟の総費用について裁判する見解による形',
           lines: L,
