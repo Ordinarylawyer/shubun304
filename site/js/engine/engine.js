@@ -61,6 +61,8 @@
       restitutionMotion: false,
       provisionalMotion: false,
       remandCourt: '○○地方裁判所',
+      transfer: false,         // 第1審の管轄違い（専属管轄）を理由に原判決を取り消して移送する（309条）
+      transferCourt: '大阪地方裁判所',
       firstText: '',
       claims: [newClaim(1)]
     };
@@ -448,6 +450,13 @@
     const lb = LB.label;
     const Xof = (a) => lb(a.pl), Yof = (a) => lb(a.df);
     const m = { lines: [], form: 'none', notes: [], needsRest: false, needsProv: false, needsRestitution: false, costForm: null, pairs: [], LB: LB };
+    // 第1審の管轄違い（専属管轄）を理由とする取消し・移送（309条）。訴訟費用の裁判はしない（移送を受けた裁判所が総費用について裁判する。67条2項後段）
+    if (st.transfer) {
+      m.form = 'transfer'; m.costForm = 'none';
+      m.lines.push('原判決を取り消す。', '本件を' + (st.transferCourt || '〔管轄裁判所〕') + 'に移送する。');
+      m.notes.push('移送の判決では訴訟費用の負担の裁判をしません。移送を受けた裁判所が、事件を完結する裁判で、第1審・控訴審を含む訴訟の総費用について裁判します（67条2項後段。井上・民事控訴審〔第2版〕253頁）。');
+      return m;
+    }
     const inA = an.filter((a) => a.kind !== 'final' && a.kind !== 'none');
     const orig = inA.filter((a) => ['maintain', 'change', 'remand'].includes(a.kind));
     const news = inA.filter((a) => a.kind === 'new');
@@ -865,6 +874,7 @@
     const LB = labeler(st, P, inAppealIds);
     const caseNotes = [];
     if (ccs.some((cc) => cc.implied)) caseNotes.push({ level: 'info', msg: '被控訴人（第1審原告）が当審で請求を拡張・追加しています。判例は附帯控訴の方式による請求の拡張・追加を認めており、本アプリでは、附帯控訴の有無の入力にかかわらず、拡張・追加した請求について不服申立てがあるものとして判定しています（附帯控訴の方式・手数料の納付も確認してください）。', refs: ['s32_12_13', 's48_02_15', 'a293_1'] });
+    if (st.transfer) caseNotes.push({ level: 'info', msg: '第1審の管轄違いを理由に原判決を取り消すので、事件を管轄裁判所（' + (st.transferCourt || '〔管轄裁判所〕') + '）に移送します（309条）。控訴審では第1審の管轄違いを主張できないのが原則ですが、専属管轄については主張できます（299条1項ただし書）。特許権等に関する訴えは東京地方裁判所又は大阪地方裁判所の専属管轄に属します（6条1項）。ただし、第1審が東京地方裁判所又は大阪地方裁判所で、他方の専属管轄に属するにすぎないときは、管轄違いを主張できません（299条2項）。移送するときは、訴訟物ごとの「控訴審の判断」は主文に使いません。', refs: ['a309', 'a299_1', 'a299_2', 'a6_1', 'a67_2', 'inoue@253頁'] });
     if (P.ps.some((p) => p.appeal === 'cross')) caseNotes.push({ level: 'info', msg: '附帯控訴は、控訴の取下げ又は不適法としての控訴の却下があったときは効力を失います（控訴の要件を備えるものは独立した控訴とみなされます）。', refs: ['a293_2'] });
     if (!P.ps.some((p) => p.appeal === 'appeal')) caseNotes.push({ level: 'error', msg: '控訴した当事者が設定されていません。', refs: [] });
     if (st.coType === 'similar') caseNotes.push({ level: 'info', msg: '類似必要的共同訴訟（複数の株主が共同して追行する株主代表訴訟など）で共同訴訟人の一部が上訴した場合、上訴をしなかった者は上訴人にはなりません。主文での呼称に注意してください。', refs: ['h12_07_07', 'a40_1'] });
