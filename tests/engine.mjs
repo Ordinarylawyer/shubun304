@@ -9,6 +9,7 @@ globalThis.C304 = {};
 const C = globalThis.C304;
 let fail = 0;
 // 典型パターン：提案する主文の型・文言・根拠を確かめる
+for (const p of C.PRESETS) if (!p.group) { fail++; console.log('FAIL', p.id, '論点（group）がない'); }
 for (const p of C.PRESETS) {
   const r = C.engine.evaluate(p.build());
   const text = r.model.lines.join('\n');

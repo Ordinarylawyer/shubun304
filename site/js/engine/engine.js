@@ -603,7 +603,7 @@
         m.lines.push('　' + Yof(a) + 'は、' + Xof(a) + 'に対し、' + T.formatYen(diff.p) + intr + 'を支払え。');
         if (isPartial(a)) partial = true;
       });
-      if (partial) { m.lines.push('　' + Xof(alts[0]) + 'のその余の拡張請求を棄却する。'); m.needsRest = true; }
+      if (partial) { m.lines.push('　本件附帯控訴に基づくその余の拡張請求を棄却する。'); m.needsRest = true; }
       m.lines.push('　附帯控訴費用は、' + (partial ? 'これを〔○〕分し、その〔○〕を' + Xof(alts[0]) + 'の負担とし、その余を' + Yof(alts[0]) + 'の負担とする。' : lb(at) + 'の負担とする。'));
       m.costForm = 'appeal'; m.altCross = true;
       m.pairs.forEach((q) => { q.cost = 'appeal'; });
