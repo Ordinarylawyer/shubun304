@@ -92,6 +92,9 @@
       (st.firstProvisional ? check('restitutionMotion', st.restitutionMotion, '第1審被告が原状回復（仮執行に基づく給付の返還等）を申し立てた', '民訴法260条2項') : '') +
       check('provisionalMotion', st.provisionalMotion, '当審で第1審原告が仮執行宣言を申し立てた', '民訴法310条') + '</div>' +
       '<div class="field"><span class="lbl">差戻し先（差戻しのとき）</span><input type="text" class="wide" data-k="remandCourt" data-t="text" value="' + esc(st.remandCourt) + '"></div>' +
+      '<div class="field"><span class="lbl">第1審の管轄違い（専属管轄）</span>' +
+      check('transfer', st.transfer, '第1審の管轄違いを理由に原判決を取り消し、管轄裁判所に移送する', '民訴法309条。特許権等に関する訴え（同法6条1項）を東京地方裁判所・大阪地方裁判所以外の裁判所が第1審として判断した場合など') +
+      (st.transfer ? '<label class="mf"><span>移送先</span><input type="text" class="wide" data-k="transferCourt" data-t="text" value="' + esc(st.transferCourt || '') + '"></label>' : '') + '</div>' +
       '</div>';
 
     h += '<div class="card"><h3><span class="ico c2">2</span>第1審判決の主文</h3>' +
@@ -234,7 +237,7 @@
   function renderResult() {
     const r = E.evaluate(state);
     const s = r.summary;
-    const FORM = { maintain: '控訴棄却', change: '変更（又は取消し・自判）', remand: '取消し・差戻し', remandPart: '一部差戻し', new: '新請求についての判断（交換的変更・追加）', none: '—' };
+    const FORM = { maintain: '控訴棄却', change: '変更（又は取消し・自判）', remand: '取消し・差戻し', remandPart: '一部差戻し', transfer: '取消し・移送', new: '新請求についての判断（交換的変更・追加）', none: '—' };
     let h = '';
     const m = r.model;
     // 提案する主文
@@ -256,6 +259,8 @@
         (alt.note ? '<p class="hint">' + esc(alt.note) + '</p>' : '') + '</div>';
     });
 
+    // 移送のときは訴訟物ごとの結論を使わないので、根拠の表は出さない
+    if (m.form === 'transfer') { h += '<div class="section"><h2>提案の根拠</h2>' + noteList(r.caseNotes) + '</div>'; $('#result').innerHTML = h; return; }
     // 提案の根拠（訴訟物ごとの審判の範囲）
     h += '<div class="section"><h2>提案の根拠：訴訟物ごとの審判の範囲と到達すべき結論</h2><table class="reqs"><thead><tr><th>訴訟物</th><th>第1審判決</th><th>請求をした側の不服（上限）</th><th>相手方の不服（下限）</th><th>控訴審の判断</th><th>到達すべき結論</th></tr></thead><tbody>';
     r.claims.forEach((a) => {
