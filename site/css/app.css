@@ -227,3 +227,5 @@ tr.final td { color: var(--muted); }
 .proposal pre.model { font-size: 15px; line-height: 1.9; }
 .input-ng { margin: 0 0 8px; padding: 6px 10px; border-radius: 6px; background: var(--ng-bg); color: var(--ng); font-size: 13px; }
 .pill.adj { background: #2563eb; }
+.alternative h2 { font-size: 15px; }
+.alternative pre.model { background: #fff; }

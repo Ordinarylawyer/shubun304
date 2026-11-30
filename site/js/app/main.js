@@ -246,6 +246,15 @@
     else h += '<p class="muted">主文を組み立てられません。入力を確認してください。</p>';
     if (m.notes.length) h += '<ul class="plain">' + m.notes.map((n) => '<li>' + esc(n) + '</li>').join('') + '</ul>';
     h += '</div>';
+    // 別の書き方
+    (m.alternatives || []).forEach((alt, i) => {
+      let n2 = 0, s2 = 0;
+      const num2 = alt.lines.map((l) => (/^　/.test(l) ? '　(' + (++s2) + ')' + l : (s2 = 0, (++n2) + '　' + l)));
+      h += '<div class="section alternative"><h2>別の書き方：' + esc(alt.title) + '</h2>' +
+        '<pre class="model" id="altText' + i + '">' + esc(num2.join('\n')) + '</pre>' +
+        '<div class="row"><button type="button" class="btn small ghost copy-text" data-target="altText' + i + '">この形をコピー</button></div>' +
+        (alt.note ? '<p class="hint">' + esc(alt.note) + '</p>' : '') + '</div>';
+    });
 
     // 提案の根拠（訴訟物ごとの審判の範囲）
     h += '<div class="section"><h2>提案の根拠：訴訟物ごとの審判の範囲と到達すべき結論</h2><table class="reqs"><thead><tr><th>訴訟物</th><th>第1審判決</th><th>請求をした側の不服（上限）</th><th>相手方の不服（下限）</th><th>控訴審の判断</th><th>到達すべき結論</th></tr></thead><tbody>';
@@ -351,6 +360,11 @@
     }
   });
   $('#result').addEventListener('click', (e) => {
+    if (e.target.classList && e.target.classList.contains('copy-text')) {
+      const t = (document.getElementById(e.target.getAttribute('data-target')) || {}).textContent || '';
+      const label = e.target.textContent;
+      if (navigator.clipboard) navigator.clipboard.writeText(t).then(() => { e.target.textContent = 'コピーしました'; setTimeout(() => { e.target.textContent = label; }, 1500); });
+    }
     if (e.target.id === 'copyModel') {
       const t = $('#modelText').textContent;
       if (navigator.clipboard) navigator.clipboard.writeText(t).then(() => { e.target.textContent = 'コピーしました'; setTimeout(() => { e.target.textContent = '主文をコピー'; }, 1500); });

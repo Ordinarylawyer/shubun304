@@ -18,6 +18,9 @@ for (const p of C.PRESETS) {
   const unknown = [...refs].filter((id) => !C.ARTICLES[id] && !C.CASES[id] && !(C.LITS && C.LITS[id.replace(/@.*$/, '')]));
   const missingRefs = (p.expect.refs || []).filter((id) => !refs.has(id));
   const missing = (p.expect.has || []).filter((x) => !text.includes(x));
+  const altText = (r.model.alternatives || []).map((x) => x.lines.join('\n')).join('\n---\n');
+  const altMissing = (p.expect.altHas || []).filter((x) => !altText.includes(x));
+  if (altMissing.length) missing.push(...altMissing.map((x) => '（別の書き方）' + x));
   const extra = (p.expect.lacks || []).filter((x) => text.includes(x));
   const errors = notes.filter((n) => n.level === 'error').map((n) => n.msg);
   const warnOk = p.expect.warns ? notes.some((n) => n.level === 'warn') : true;
