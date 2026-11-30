@@ -242,7 +242,7 @@
     if (s.error) h += '<p class="input-ng">入力に確認が必要な点があります（下の「入力の誤り」を参照）。</p>';
     let no = 0, sub = 0;
     const numbered = m.lines.map((l) => (/^　/.test(l) ? '　(' + (++sub) + ')' + l : (sub = 0, (++no) + '　' + l)));
-    if (m.lines.length) h += '<pre class="model" id="modelText">' + esc(numbered.join('\n')) + '</pre><div class="row"><button type="button" class="btn small" id="copyModel">主文をコピー</button><span class="hint">〔　〕は事案に応じて埋める部分です。訴訟費用の負担割合・仮執行宣言の範囲は裁量で定めます。' + (m.form === 'change' ? '「原判決中…部分を取り消す。前項の取消部分に係る…請求を棄却する。」という一部取消しの形でも構いません。' : '') + '</span></div>';
+    if (m.lines.length) h += '<pre class="model" id="modelText">' + esc(numbered.join('\n')) + '</pre><div class="row"><button type="button" class="btn small" id="copyModel">主文をコピー</button><span class="hint">〔　〕は事案に応じて埋める部分です。訴訟費用の負担割合・仮執行宣言の範囲は裁量で定めます。' + (m.form === 'change' && !(m.alternatives || []).length ? '「原判決中…部分を取り消す。前項の取消部分に係る…請求を棄却する。」という一部取消しの形でも構いません。' : '') + ((m.alternatives || []).length ? '下に「別の書き方」があります。' : '') + '</span></div>';
     else h += '<p class="muted">主文を組み立てられません。入力を確認してください。</p>';
     if (m.notes.length) h += '<ul class="plain">' + m.notes.map((n) => '<li>' + esc(n) + '</li>').join('') + '</ul>';
     h += '</div>';
