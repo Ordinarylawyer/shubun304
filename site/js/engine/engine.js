@@ -723,7 +723,97 @@
     }
     // 失効の旨（取下げ・交換的変更）
     lapseLines(pairs).forEach((l) => m.lines.push(l));
+    m.alternatives = (m.alternatives || []).concat(alternatives(m, { inA, orig, multiPair, pairs, payLine, ratio, isPartial, appellantsOf, lb, Xof, Yof, st, P }));
     return m;
+  }
+
+  // ---------- 別の書き方 ----------
+  // 提案する主文と並べて示す、誤りではない書き方の違い・見解の違いによる形
+  function alternatives(m, x) {
+    const out = [];
+    const { inA, orig, multiPair, payLine, ratio, isPartial, appellantsOf, lb, Xof, Yof, st, P } = x;
+    const P_eff = (id) => (P && P.byId[id] ? P.eff(P.byId[id]) : 'none');
+    const intrOf = (v) => (v.s ? '及びこれに対する' + T.formatDate(v.s) + 'から支払済みまで' + T.formatRate(v.r) + 'の割合による金員' : '');
+    const provLine = (no) => (st.provisionalMotion ? ['この判決は、第' + no + '項に限り、仮に執行することができる。'] : []);
+    const isCost = (l) => /^(訴訟費用|控訴費用|当審における訴訟費用)/.test(l) || /との間の(訴訟費用|控訴費用)/.test(l);
+
+    // (1) 一部取消しの形（金銭請求1件、元本だけが変わる単純な変更）
+    const ch = !multiPair && inA.length === 1 && inA[0].kind === 'change' && inA[0].type === 'money' && inA[0].mode === 'merits' && inA[0].Amode === 'merits'
+      && !inA[0].offsetOnly && (!inA[0].changeKind || inA[0].changeKind === 'none') && !inA[0].reduceNote ? inA[0] : null;
+    if (ch && ch.R && ch.A && ch.R.p !== ch.A.p && (ch.R.p === 0 || ch.A.p === 0 || (ch.R.r === ch.A.r && sKey(ch.R.s) === sKey(ch.A.s)))) {
+      const a = ch, X = Xof(a), Y = Yof(a), full = (v) => v.p >= a.Cl.p;
+      // その余の不服申立ての棄却（控訴か附帯控訴か）
+      const restOf = (id) => (P_eff(id) === 'appeal' ? lb(id) + 'のその余の控訴を棄却する。' : P_eff(id) === 'cross' ? lb(id) + 'のその余の附帯控訴を棄却する。' : null);
+      const L = [];
+      if (a.R.p < a.A.p) {
+        // 減額（第1審原告に不利な変更）
+        if (a.R.p === 0) L.push(full(a.A) ? '原判決を取り消す。' : '原判決中' + Y + '敗訴部分を取り消す。', full(a.A) ? X + 'の請求を棄却する。' : '前項の取消部分に係る' + X + 'の請求を棄却する。');
+        else { L.push('原判決中、' + Y + 'に対し' + T.formatYen(a.R.p) + intrOf(a.R) + 'を超えて支払を命じた部分を取り消す。', '前項の取消部分に係る' + X + 'の請求を棄却する。'); const r0 = restOf(a.df); if (r0) L.push(r0); }
+      } else {
+        // 増額（第1審原告に有利な変更）
+        const d = { p: a.R.p - a.A.p, r: a.R.r, s: a.R.s };
+        if (a.A.p === 0) {
+          L.push('原判決を取り消す。', Y + 'は、' + X + 'に対し、' + T.formatYen(a.R.p) + intrOf(a.R) + 'を支払え。');
+          if (!full(a.R)) L.push(X + 'のその余の請求を棄却する。');
+        } else if (full(a.R)) {
+          L.push('原判決中' + X + '敗訴部分を取り消す。', Y + 'は、' + X + 'に対し、' + T.formatYen(d.p) + intrOf(d) + 'を支払え。');
+        } else {
+          L.push('原判決中' + X + '敗訴部分のうち' + T.formatYen(d.p) + intrOf(d).replace(/^及び/, '及び') + 'の支払請求を棄却した部分を取り消す。', Y + 'は、' + X + 'に対し、' + T.formatYen(d.p) + intrOf(d) + 'を支払え。'); const r1 = restOf(a.pl); if (r1) L.push(r1);
+        }
+      }
+      L.push('訴訟費用は、第1、2審を通じて、' + ratio([a], X, Y));
+      const payNo = L.findIndex((l) => /を支払え。$/.test(l));
+      if (payNo >= 0) L.push(...provLine(payNo + 1));
+      out.push({ title: '一部取消しの形', lines: L, note: '原判決を全体として書き直さず、変更する部分だけを取り消して自判する形です。「原判決を次のとおり変更する。」の形と結論は同じです。' });
+    }
+
+    // (2) 相殺の判断だけが変わる場合：控訴棄却とする見解
+    const offs = inA.filter((a) => a.kind === 'change');
+    if (!multiPair && offs.length && offs.every((a) => a.offsetOnly) && inA.every((a) => a.kind === 'change' || a.kind === 'maintain')) {
+      const at = [...new Set(x.pairs.flatMap(appellantsOf))];
+      out.push({
+        title: '控訴棄却とする見解による形',
+        lines: ['本件控訴を棄却する。', '控訴費用は' + (at.length ? at.map(lb).join('及び') : '〔控訴人〕') + 'の負担とする。'],
+        note: '相殺の抗弁についての判断は判決の主文には示されず理由中にとどまるとして、主文の結論が同じなら控訴を棄却すべきとする見解（菊井＝村松）による形です。井上・民事控訴審〔第2版〕66〜67頁は、既判力の内容と範囲が異なり、取り消せば訴訟の総費用について裁判できる（67条2項）として、原判決を取り消して改めて判断する見解を正当としています。'
+      });
+    }
+
+    // (3) 減縮・取下げ・交換的変更があるのに控訴費用のみとする場合：訴訟の総費用とする見解
+    const lapsePair = !multiPair && x.pairs.length === 1 && x.pairs[0].cost === 'appeal' && x.pairs[0].lapse && !m.altCase;
+    if (lapsePair) {
+      const p = x.pairs[0];
+      const ms = p.list.filter((a) => a.mode === 'merits' && a.kind !== 'lapsed' && (a.R || a.A));
+      const ci = m.lines.findIndex(isCost);
+      if (ci >= 0 && ms.length) {
+        const L = m.lines.slice();
+        const fake = ms.map((a) => Object.assign({}, a, { R: a.R || a.A }));
+        // 減縮・取下げがあるときは、失効した部分を含めた負担の割合になるので、割合は〔○〕で示す
+        const share = p.list.some((a) => a.reduceNote || a.kind === 'lapsed') ? 'これを〔○〕分し、その〔○〕を' + lb(p.pl) + 'の負担とし、その余を' + lb(p.df) + 'の負担とする。' : ratio(fake, lb(p.pl), lb(p.df));
+        L.splice(ci, 1, '訴訟費用は、第1、2審を通じて、' + share);
+        out.push({
+          title: '訴訟の総費用について裁判する見解による形',
+          lines: L,
+          note: '減縮部分も含めて訴訟費用の全部について審判すべきとする見解、交換的変更の新旧の訴えを連続するものとみて第1審以来の訴訟の総費用について裁判すべきとする見解（いずれも田中＝右田。井上・民事控訴審〔第2版〕255頁・261頁で紹介）による形です。提案する主文は、失効した部分の費用は73条の手続で処理されるとして、控訴費用（新訴に係る控訴費用）だけを裁判する形です。'
+        });
+      }
+    }
+
+    // (4) 失効・変更の旨の従来の書き方
+    const oldLines = [];
+    let changed = false;
+    m.lines.forEach((l) => {
+      let mm = l.match(/^なお、(原判決主文第.+?項)は、(.+?)により、「(.+)」と変更されている。$/);
+      if (mm) { changed = true; oldLines.push(mm[1] + 'は、当審における' + mm[2].replace(/^.+?の(?=請求の減縮|訴えの)/, '') + 'により、次のとおり変更された。', '　' + mm[3]); return; }
+      mm = l.match(/^なお、(.+?)は、(.+?)により、失効している。$/);
+      if (mm) { changed = true; oldLines.push(mm[1] + 'は、当審における' + mm[2].replace(/^.+?の(?=請求の減縮|訴えの)/, '') + 'により失効した。'); return; }
+      oldLines.push(l);
+    });
+    if (changed) out.push({
+      title: '従来の書き方（「次のとおり変更された」「失効した」）',
+      lines: oldLines,
+      note: '請求の減縮・訴えの取下げ・交換的変更で第1審判決の全部又は一部が効力を失ったことを、「なお、…」とせずに主文の一項として示す書き方です。提案する主文は、井上・民事控訴審〔第2版〕113頁・139頁の主文例に倣った「なお、…と変更されている。」「なお、…失効している。」の形です。'
+    });
+    return out;
   }
 
   // ---------- 全体 ----------
