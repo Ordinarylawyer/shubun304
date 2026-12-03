@@ -227,10 +227,25 @@
     return '<ul class="checks">' + notes.map((n) => '<li class="lv-' + n.level + '"><span class="pill ' + LV[n.level][1] + '">' + LV[n.level][0] + '</span><div>' + esc(n.msg) + refChips(n.refs) + '</div></li>').join('') + '</ul>';
   }
   const KIND = { maintain: '第1審判決を維持（控訴棄却）', change: '変更・取消し（自判）', remand: '差戻し', new: '控訴審が第1審として判断', lapsed: '判断しない（取下げで失効）', final: '控訴の対象外（第1審判決のまま確定）' };
+  // 当審で訴えの変更があったときの原審の請求（「請求をした側の不服（上限）」の欄に併記する）
+  function origClaimNote(a) {
+    const ck = a.changeKind;
+    const money = a.type === 'money' && a.Cl0;
+    const amt = money ? esc(E.describe(a.Cl0, 'money')) : '';
+    if (ck === 'expand') return '<br><span class="muted">原審の請求: ' + amt + '（当審で拡張）</span>';
+    // 減縮・一部の交換的変更で第1審原告に不服がないときは、変更後の請求も示す
+    const after = !a.plGrv && a.Cl && money ? '<br><span class="muted">' + (a.via === 'pexchange' ? '交換的変更の後に残る旧請求' : '減縮後の請求') + ': ' + esc(E.describe(a.Cl, 'money')) + '</span>' : '';
+    if (ck === 'reduce' && a.via === 'pexchange') return after + '<br><span class="muted">原審の請求: ' + amt + '（当審で一部を交換的変更）</span>';
+    if (ck === 'reduce') return after + '<br><span class="muted">原審の請求: ' + amt + '（当審で減縮）</span>';
+    if (ck === 'exchange') return '<br><span class="muted">' + (money ? '原審の請求（旧請求）: ' + amt + '（当審で交換的変更）' : '当審で交換的変更（原審の請求は旧請求）') + '</span>';
+    if (a.kind === 'new' && a.newKind === 'pexchange') return '<br><span class="muted">旧請求の一部を当審で交換的に変更した新請求</span>';
+    return '';
+  }
   function bound(a, side) {
-    if (a.kind === 'new' || a.kind === 'lapsed' || a.kind === 'final' || !a.A) return '—';
-    if (a.type !== 'money') return side === 'pl' ? (a.plGrv ? '不服あり' : '<span class="muted">不服なし</span>') : (a.dfGrv ? '不服あり' : '<span class="muted">不服なし</span>');
-    if (side === 'pl') return a.plGrv ? E.describe(a.U, a.type) + (a.changeKind === 'expand' ? '（拡張後の請求）' : a.plScope === 'partial' ? '（一部）' : '（請求の全部）') : '<span class="muted">不服なし（第1審判決が上限）</span>';
+    const note = side === 'pl' ? origClaimNote(a) : '';
+    if (a.kind === 'new' || a.kind === 'lapsed' || a.kind === 'final' || !a.A) return (a.kind === 'new' && a.Cl && a.type === 'money' && side === 'pl' ? E.describe(a.Cl, a.type) + '（当審の請求）' : '—') + note;
+    if (a.type !== 'money') return (side === 'pl' ? (a.plGrv ? '不服あり' : '<span class="muted">不服なし</span>') : (a.dfGrv ? '不服あり' : '<span class="muted">不服なし</span>')) + note;
+    if (side === 'pl') return (a.plGrv ? E.describe(a.U, a.type) + (a.changeKind === 'expand' ? '（拡張後の請求）' : a.changeKind === 'reduce' ? (a.via === 'pexchange' ? '（交換的変更の後に残る旧請求）' : '（減縮後の請求）') : a.plScope === 'partial' ? '（一部）' : '（請求の全部）') : '<span class="muted">不服なし（第1審判決が上限）</span>') + note;
     return a.dfGrv ? (a.dfScope === 'partial' ? E.describe(a.L, a.type) + '（認める限度）' : '請求の棄却まで') : '<span class="muted">不服なし（第1審判決が下限）</span>';
   }
 
