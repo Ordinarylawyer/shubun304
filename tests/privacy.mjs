@@ -12,7 +12,7 @@ const html = fs.readFileSync(path.join(site, 'index.html'), 'utf8');
 const csp = (html.match(/http-equiv="Content-Security-Policy" content="([^"]+)"/) || [])[1] || '';
 for (const d of ["default-src 'self'", "connect-src 'none'", "form-action 'none'", "script-src 'self'", "style-src 'self'", "object-src 'none'", "base-uri 'none'"]) ok(csp.includes(d), 'CSP に ' + d);
 ok(!/unsafe-(inline|eval)/.test(csp), 'CSP に unsafe-inline／unsafe-eval が無い');
-for (const m of html.matchAll(/(?:\ssrc="([^"]+)"|<link [^>]*href="([^"]+)")/g)) { const u = m[1] || m[2]; ok(!/^(https?:)?\/\//.test(u), '外部のファイルを読まない: ' + u); }
+for (const m of html.matchAll(/(?:\ssrc="([^"]+)"|<link (?![^>]*rel="canonical")[^>]*href="([^"]+)")/g)) { const u = m[1] || m[2]; ok(!/^(https?:)?\/\//.test(u), '外部のファイルを読まない: ' + u); }
 for (const m of html.matchAll(/<a ([^>]*)>/g)) if (/href="(https?:)?\/\//.test(m[1])) ok(/target="_blank"/.test(m[1]) && /rel="[^"]*noreferrer/.test(m[1]), '外部へのリンクは新しいタブ・参照元なし: ' + m[1]);
 // インラインのスクリプトが無い：<script ...> はすべて src 付き（大文字・属性・空白の違いも拾う）
 const scripts = [...html.matchAll(/<script\b([^>]*)>/gi)];
@@ -25,6 +25,7 @@ const ogImage = (html.match(/property="og:image" content="([^"]+)"/) || [])[1] |
 ok(ogImage.startsWith('https://ordinarylawyer.github.io/shubun304/'), 'og:image は自分の公開ページの画像: ' + ogImage);
 ok(fs.existsSync(path.join(site, ogImage.replace('https://ordinarylawyer.github.io/shubun304/', ''))), 'og:image のファイルが site/ にある');
 ok(/name="twitter:card" content="summary_large_image"/.test(html), 'twitter:card が summary_large_image');
+ok(html.includes('<link rel="canonical" href="https://ordinarylawyer.github.io/shubun304/">'), 'canonical が公開ページ');
 const walk = (d) => fs.readdirSync(d, { withFileTypes: true }).flatMap((e) => e.isDirectory() ? walk(path.join(d, e.name)) : [path.join(d, e.name)]);
 const banned = /\bfetch\s*\(|XMLHttpRequest|WebSocket|sendBeacon|localStorage|sessionStorage|indexedDB|document\.cookie|EventSource|new\s+Worker|\beval\s*\(|new\s+Function|https?:\/\/(?!www\.courts\.go\.jp\/|laws\.e-gov\.go\.jp\/|www\.nta\.go\.jp\/|www\.w3\.org\/)/;
 for (const f of walk(site).filter((f) => f.endsWith('.js'))) {
