@@ -14,7 +14,12 @@ for (const d of ["default-src 'self'", "connect-src 'none'", "form-action 'none'
 ok(!/unsafe-(inline|eval)/.test(csp), 'CSP に unsafe-inline／unsafe-eval が無い');
 for (const m of html.matchAll(/(?:\ssrc="([^"]+)"|<link [^>]*href="([^"]+)")/g)) { const u = m[1] || m[2]; ok(!/^(https?:)?\/\//.test(u), '外部のファイルを読まない: ' + u); }
 for (const m of html.matchAll(/<a ([^>]*)>/g)) if (/href="(https?:)?\/\//.test(m[1])) ok(/target="_blank"/.test(m[1]) && /rel="[^"]*noreferrer/.test(m[1]), '外部へのリンクは新しいタブ・参照元なし: ' + m[1]);
-ok(!/<script>/.test(html) && !/ on[a-z]+="/.test(html), 'インラインのスクリプトが無い');
+// インラインのスクリプトが無い：<script ...> はすべて src 付き（大文字・属性・空白の違いも拾う）
+const scripts = [...html.matchAll(/<script\b([^>]*)>/gi)];
+ok(scripts.length > 0, 'script 要素を見つけた');
+for (const m of scripts) ok(/\ssrc\s*=/i.test(m[1]), 'インラインのスクリプトが無い（src 付き）: <script' + m[1] + '>');
+// インラインのイベントハンドラー（onclick= など）が無い：タグの中の on〇〇= を大文字・空白・引用符の違いを含めて拾う
+for (const m of html.matchAll(/<[a-z][^>]*>/gi)) ok(!/\son[a-z]+\s*=/i.test(m[0]), 'インラインのイベントハンドラーが無い: ' + m[0].slice(0, 80));
 // SNS 用のカード（OGP）：画像は自分の公開ページのものだけを指し、そのファイルが site/ にあること
 const ogImage = (html.match(/property="og:image" content="([^"]+)"/) || [])[1] || '';
 ok(ogImage.startsWith('https://ordinarylawyer.github.io/shubun304/'), 'og:image は自分の公開ページの画像: ' + ogImage);
