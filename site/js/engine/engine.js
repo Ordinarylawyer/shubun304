@@ -246,6 +246,7 @@
     if (c.origin === 'added' || kind === 'exchange') {
       const Cl = vec(kind === 'exchange' ? ch.claim : c.claim1);
       out.kind = 'new'; out.Cl = Cl; out.A = null; out.newKind = out.newKind || (kind === 'exchange' ? 'exchange' : c._via === 'pexchange' ? 'pexchange' : 'added');
+      if (kind === 'exchange') out.Cl0 = claim0; // 原審の請求（旧請求）
       const cm = c.court.mode;
       if (cm === 'remand') note('error', '当審で初めて審理する請求には第1審判決がないため、差し戻すことはできません。控訴審が判断します。', ['a307', 'a308_1']);
       if (cm === 'dismiss') { out.mode = 'dismiss'; out.R = null; }
