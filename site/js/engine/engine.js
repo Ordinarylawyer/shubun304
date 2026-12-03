@@ -852,7 +852,7 @@
         } else if (full(a.R)) {
           L.push('原判決中' + X + '敗訴部分を取り消す。', Y + 'は、' + X + 'に対し、' + T.formatYen(d.p) + intrOf(d) + 'を支払え。');
         } else {
-          L.push('原判決中' + X + '敗訴部分のうち' + T.formatYen(d.p) + intrOf(d).replace(/^及び/, '及び') + 'の支払請求を棄却した部分を取り消す。', Y + 'は、' + X + 'に対し、' + T.formatYen(d.p) + intrOf(d) + 'を支払え。'); const r1 = restOf(a.pl); if (r1) L.push(r1);
+          L.push('原判決中' + X + '敗訴部分のうち' + T.formatYen(d.p) + intrOf(d) + 'の支払請求を棄却した部分を取り消す。', Y + 'は、' + X + 'に対し、' + T.formatYen(d.p) + intrOf(d) + 'を支払え。'); const r1 = restOf(a.pl); if (r1) L.push(r1);
         }
       }
       // 相手方も控訴・附帯控訴をしていれば、理由のないその不服申立てを棄却する
