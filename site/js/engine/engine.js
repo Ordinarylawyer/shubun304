@@ -782,11 +782,17 @@
     });
     // 仮執行宣言
     const newPay = inA.some((a) => a.type === 'money' && a.mode === 'merits' && a.R && a.R.p > 0 && (!a.A || a.R.p > a.A.p || a.Amode === 'dismiss'));
-    if (newPay) { m.needsProv = true; if (st.provisionalMotion) m.lines.push('この判決は、第〔○〕項に限り、仮に執行することができる。'); }
+    // 仮執行宣言（259条1項・310条）：控訴審判決で支払を命じる項（原判決を変更・取り消して自判する項、当審の請求の認容）があり、申立てがあるときに付ける。
+    // 減額して変更する場合も、変更後の給付条項に仮執行宣言を付ける（例：東京高判平成30年1月30日「この判決は、第1項（1）に限り、仮に執行することができる。」）。
+    const payNos = provNumbers(m.lines);
+    if (newPay || (payNos.length && m.form !== 'maintain')) {
+      m.needsProv = true;
+      if (st.provisionalMotion) m.lines.push('この判決は、' + (payNos.length ? payNos.join('及び') : '第〔○〕項') + 'に限り、仮に執行することができる。');
+    }
     // 原状回復（260条2項）
     const reduced = orig.some((a) => a.type === 'money' && a.A && a.A.p > 0 && (a.kind === 'remand' || (a.R && a.R.p < a.A.p) || a.mode === 'dismiss'));
     if (st.firstProvisional && reduced) {
-      m.notes.push('第1審判決の仮執行宣言は、本案判決を変更する限度で効力を失います（260条1項）。');
+      m.notes.push('第1審判決の仮執行宣言は、本案判決を変更する限度で効力を失い、維持された限度では効力を失いません（260条1項）。担保の条件は変更部分に対応して当然には変わらないので、担保額を改めたり無条件にしたりするときは、主文で仮執行宣言の内容を改めます（井上・民事控訴審〔第2版〕281〜283頁）。');
       if (st.restitutionMotion) {
         m.needsRestitution = true;
         const a = orig.find((x) => x.type === 'money' && x.A && x.A.p > 0);
@@ -798,6 +804,20 @@
     lapseLines(pairs).forEach((l) => m.lines.push(l));
     m.alternatives = (m.alternatives || []).concat(alternatives(m, { inA, orig, multiPair, pairs, payLine, ratio, isPartial, appellantsOf, crossOf, lb, Xof, Yof, st, P }));
     return m;
+  }
+
+  // 主文の行（「　」で始まる行は直前の項の(1)(2)…）から、支払を命じる項の番号を「第1項(1)」「第3項」の形で返す
+  function provNumbers(lines) {
+    const out = [];
+    let n = 0, k = 0;
+    lines.forEach((l) => {
+      if (/^　/.test(l)) k++; else { n++; k = 0; }
+      if (/を支払え。$/.test(l) && !/^なお、/.test(l) && !/仮執行宣言に基づく給付額/.test(l)) out.push({ n: n, k: k });
+    });
+    // 同じ項の(1)(2)はまとめる（「第1項(1)及び(2)」）
+    const res = [];
+    out.forEach((x, i) => res.push(i > 0 && out[i - 1].n === x.n && x.k ? '(' + x.k + ')' : '第' + x.n + '項' + (x.k ? '(' + x.k + ')' : '')));
+    return res;
   }
 
   // ---------- 別の書き方 ----------
