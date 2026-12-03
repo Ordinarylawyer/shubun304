@@ -578,7 +578,7 @@
     };
     // 訴訟の総費用の書き方：一方の全部負担なら「第1、2審とも」、割合なら「第1、2審を通じて」（井上・民事控訴審〔第2版〕の主文例）
     const totalCost = (subj, r) => (/^これを/.test(r) ? subj + 'は、第1、2審を通じて' + r : subj + 'は第1、2審とも' + r);
-    const COST_X = '訴訟費用（控訴費用、附帯控訴費用を含む。）'; // 附帯控訴に基づいて第1審判決（本案）を変更する場合（井上107〜108頁・254頁）
+    // 附帯控訴があっても「訴訟費用」とだけ書く（総費用には控訴費用・附帯控訴費用も含まれる。67条2項。東京高判平成30年1月30日の主文も括弧書きなし）
     m.totalCost = totalCost;
     const appellantsOf = (p) => [p.pl, p.df].filter((id) => P.eff(P.byId[id]) === 'appeal');
     const crossOf = (p) => [p.pl, p.df].filter((id) => P.eff(P.byId[id]) === 'cross');
@@ -746,7 +746,7 @@
       if (p && p.cost === 'total') {
         const r = ratio(p.list.filter((a) => !a.counter), Xof(main0), Yof(main0));
         if (p.counter || csJoin) m.lines.push('訴訟費用は、' + csJoin + (p.counter ? '本訴反訴を通じ、第1、2審とも、' : '第1、2審とも、') + (p.counter ? '〔本訴・反訴の結果に応じた負担の割合〕とする。' : r));
-        else m.lines.push(totalCost(crossOf(p).length ? COST_X : '訴訟費用', r));
+        else m.lines.push(totalCost('訴訟費用', r));
       }
       else if (p) {
         const newGranted = p.newGranted;
@@ -854,11 +854,10 @@
           L.push('原判決中' + X + '敗訴部分のうち' + T.formatYen(d.p) + intrOf(d).replace(/^及び/, '及び') + 'の支払請求を棄却した部分を取り消す。', Y + 'は、' + X + 'に対し、' + T.formatYen(d.p) + intrOf(d) + 'を支払え。'); const r1 = restOf(a.pl); if (r1) L.push(r1);
         }
       }
-      const hasCross = (x.crossOf ? x.crossOf({ pl: a.pl, df: a.df }) : []).length > 0;
       // 相手方も控訴・附帯控訴をしていれば、理由のないその不服申立てを棄却する
       const lose = a.R.p < a.A.p ? a.pl : a.df, le = P_eff(lose);
       if (le === 'appeal' || le === 'cross') L.push((le === 'cross' ? '本件附帯控訴' : P && P.bothSides ? lb(lose) + 'の控訴' : '本件控訴') + 'を棄却する。');
-      L.push(m.totalCost(hasCross ? '訴訟費用（控訴費用、附帯控訴費用を含む。）' : '訴訟費用', ratio([a], X, Y)));
+      L.push(m.totalCost('訴訟費用', ratio([a], X, Y)));
       const payNo = L.findIndex((l) => /を支払え。$/.test(l));
       if (payNo >= 0) L.push(...provLine(payNo + 1));
       out.push({ title: '一部取消しの形', lines: L, note: '原判決を全体として書き直さず、変更する部分だけを取り消して自判する形です。「原判決を次のとおり変更する。」の形と結論は同じです。' });
