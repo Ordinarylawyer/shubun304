@@ -269,7 +269,7 @@
       reduce = true;
       if (Cl.p > claim0.p) note('warn', '減縮後の請求額が第1審の請求額を上回っています（拡張ではありませんか）。');
     }
-    out.Cl = Cl;
+    out.Cl = Cl; out.Cl0 = claim0;
     const A0 = vec(c.res1);
     const Amode = c.res1.mode === 'dismiss' ? 'dismiss' : 'merits';
     let A = A0;
@@ -673,11 +673,47 @@
       m.needsCrossDisposal = crs.size > 0;
       m.rejAts = rejAts; m.rejCross = [...crs];
     }
+    // 原判決を変更する場合に、控訴・附帯控訴のどちらに理由があるかを判定する（当事者が2人、金銭の請求に限る）
+    function crossDisposal(p) {
+      const sides = [p.pl, p.df].map((id) => ({ id: id, eff: P.eff(P.byId[id]) }));
+      const filed = sides.filter((x) => x.eff === 'appeal' || x.eff === 'cross');
+      if (filed.length < 2) return null; // 一方だけの不服申立てなら、従来どおり「原判決を次のとおり変更する。」
+      const ch = p.list.filter((a) => a.kind === 'change');
+      if (!ch.length || ch.some((a) => a.type !== 'money' || a.mode !== 'merits' || !a.R)) return null;
+      const gainOf = (a) => {
+        const A = a.A && a.Amode === 'merits' ? a.A : { p: 0, r: a.R.r, s: a.R.s };
+        if (a.R.p !== A.p) return a.R.p > A.p ? 'pl' : 'df';
+        if (a.R.r !== A.r) return a.R.r > A.r ? 'pl' : 'df';
+        if (sKey(a.R.s) !== sKey(A.s)) return sKey(a.R.s) < sKey(A.s) ? 'pl' : 'df';
+        return 'none';
+      };
+      const gains = new Set(ch.map(gainOf));
+      const plWin = gains.has('pl'), dfWin = gains.has('df');
+      if (plWin === dfWin) return null; // 双方に一部ずつ理由がある場合は「本件控訴及び本件附帯控訴に基づき」とするなど事案による
+      const name = (x) => (x.eff === 'cross' ? '本件附帯控訴' : P.bothSides ? lb(x.id) + 'の控訴' : '本件控訴');
+      const win = sides.find((x) => x.id === (plWin ? p.pl : p.df));
+      const lose = sides.find((x) => x.id === (plWin ? p.df : p.pl));
+      const after = [];
+      if (lose.eff === 'appeal' || lose.eff === 'cross') after.push(name(lose) + 'を棄却する。');
+      // 理由のない側が第1審原告で、当審で請求を拡張していた場合は、拡張請求の棄却を別の項にする
+      const exp = !plWin && p.list.some((a) => a.changeKind === 'expand');
+      if (exp) after.push(lose.eff === 'cross' ? '本件附帯控訴に基づく' + lb(p.pl) + 'の拡張請求を棄却する。' : lb(p.pl) + 'の当審における拡張請求を棄却する。');
+      return { basis: name(win), after: after, dropInc: exp };
+    }
+
     // 変更（変更される組）
     if (chgPairs.length) {
       const whole = !multiPair || (chgPairs.length === pairs.filter((p) => !p.onlyNew).length && !finals.length);
       const chgList = (pl) => pl.flatMap((p) => p.list.filter((a) => ['maintain', 'change'].includes(a.kind)));
-      if (whole) {
+      // 控訴と附帯控訴（又は双方の控訴）があるときは、理由のある側の不服申立てに基づいて変更し、理由のない側の不服申立てを棄却する
+      // （例：東京高判平成30年1月30日〔平成28年（ネ）第3276号ほか〕の主文「本件控訴に基づき、原判決を次のとおり変更する。」「本件附帯控訴を棄却する。」「本件附帯控訴に基づく被控訴人の拡張請求を棄却する。」）
+      const xd = !multiPair && chgPairs.length === 1 ? crossDisposal(chgPairs[0]) : null;
+      if (whole && xd) {
+        m.lines.push(xd.basis + 'に基づき、原判決を次のとおり変更する。');
+        decide(chgList(chgPairs)).forEach((l) => m.lines.push('　' + (xd.dropInc ? l.replace('（当審における拡張請求を含む。）', '') : l)));
+        xd.after.forEach((l) => m.lines.push(l));
+        m.crossDisposed = true;
+      } else if (whole) {
         m.lines.push('原判決を次のとおり変更する。');
         decide(chgList(chgPairs)).forEach((l) => m.lines.push('　' + l));
       } else {
@@ -746,11 +782,17 @@
     });
     // 仮執行宣言
     const newPay = inA.some((a) => a.type === 'money' && a.mode === 'merits' && a.R && a.R.p > 0 && (!a.A || a.R.p > a.A.p || a.Amode === 'dismiss'));
-    if (newPay) { m.needsProv = true; if (st.provisionalMotion) m.lines.push('この判決は、第〔○〕項に限り、仮に執行することができる。'); }
+    // 仮執行宣言（259条1項・310条）：控訴審判決で支払を命じる項（原判決を変更・取り消して自判する項、当審の請求の認容）があり、申立てがあるときに付ける。
+    // 減額して変更する場合も、変更後の給付条項に仮執行宣言を付ける（例：東京高判平成30年1月30日「この判決は、第1項（1）に限り、仮に執行することができる。」）。
+    const payNos = provNumbers(m.lines);
+    if (newPay || (payNos.length && m.form !== 'maintain')) {
+      m.needsProv = true;
+      if (st.provisionalMotion) m.lines.push('この判決は、' + (payNos.length ? payNos.join('及び') : '第〔○〕項') + 'に限り、仮に執行することができる。');
+    }
     // 原状回復（260条2項）
     const reduced = orig.some((a) => a.type === 'money' && a.A && a.A.p > 0 && (a.kind === 'remand' || (a.R && a.R.p < a.A.p) || a.mode === 'dismiss'));
     if (st.firstProvisional && reduced) {
-      m.notes.push('第1審判決の仮執行宣言は、本案判決を変更する限度で効力を失います（260条1項）。');
+      m.notes.push('第1審判決の仮執行宣言は、本案判決を変更する限度で効力を失い、維持された限度では効力を失いません（260条1項）。担保の条件は変更部分に対応して当然には変わらないので、担保額を改めたり無条件にしたりするときは、主文で仮執行宣言の内容を改めます（井上・民事控訴審〔第2版〕281〜283頁）。');
       if (st.restitutionMotion) {
         m.needsRestitution = true;
         const a = orig.find((x) => x.type === 'money' && x.A && x.A.p > 0);
@@ -762,6 +804,20 @@
     lapseLines(pairs).forEach((l) => m.lines.push(l));
     m.alternatives = (m.alternatives || []).concat(alternatives(m, { inA, orig, multiPair, pairs, payLine, ratio, isPartial, appellantsOf, crossOf, lb, Xof, Yof, st, P }));
     return m;
+  }
+
+  // 主文の行（「　」で始まる行は直前の項の(1)(2)…）から、支払を命じる項の番号を「第1項(1)」「第3項」の形で返す
+  function provNumbers(lines) {
+    const out = [];
+    let n = 0, k = 0;
+    lines.forEach((l) => {
+      if (/^　/.test(l)) k++; else { n++; k = 0; }
+      if (/を支払え。$/.test(l) && !/^なお、/.test(l) && !/仮執行宣言に基づく給付額/.test(l)) out.push({ n: n, k: k });
+    });
+    // 同じ項の(1)(2)はまとめる（「第1項(1)及び(2)」）
+    const res = [];
+    out.forEach((x, i) => res.push(i > 0 && out[i - 1].n === x.n && x.k ? '(' + x.k + ')' : '第' + x.n + '項' + (x.k ? '(' + x.k + ')' : '')));
+    return res;
   }
 
   // ---------- 別の書き方 ----------
@@ -799,6 +855,9 @@
         }
       }
       const hasCross = (x.crossOf ? x.crossOf({ pl: a.pl, df: a.df }) : []).length > 0;
+      // 相手方も控訴・附帯控訴をしていれば、理由のないその不服申立てを棄却する
+      const lose = a.R.p < a.A.p ? a.pl : a.df, le = P_eff(lose);
+      if (le === 'appeal' || le === 'cross') L.push((le === 'cross' ? '本件附帯控訴' : P && P.bothSides ? lb(lose) + 'の控訴' : '本件控訴') + 'を棄却する。');
       L.push(m.totalCost(hasCross ? '訴訟費用（控訴費用、附帯控訴費用を含む。）' : '訴訟費用', ratio([a], X, Y)));
       const payNo = L.findIndex((l) => /を支払え。$/.test(l));
       if (payNo >= 0) L.push(...provLine(payNo + 1));
